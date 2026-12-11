@@ -33,7 +33,7 @@ jobs:
           python3 scripts/compare.py review-output/before.drawio review-output/after.drawio > review-output/changes.md
           python3 scripts/visual_diff.py review-output/before.drawio review-output/after.drawio review-output
           for version in before after before-highlight after-highlight; do
-            xvfb-run -a drawio --no-sandbox --export --format png --output "review-output/$version.png" "review-output/$version.drawio"
+            xvfb-run -a drawio --export --format png --output "review-output/$version.png" "review-output/$version.drawio"
             test -s "review-output/$version.png"
           done
           cat review-output/changes.md >> "$GITHUB_STEP_SUMMARY"
