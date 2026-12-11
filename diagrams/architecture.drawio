@@ -83,6 +83,12 @@
         <mxCell id="e12" value="replicate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#475569;fontSize=11;" edge="1" parent="1" source="kafka" target="dr">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
+        <mxCell id="redis" value="Redis Cache" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=15;" vertex="1" parent="aws">
+          <mxGeometry as="geometry" x="270" y="465" width="170" height="75" />
+        </mxCell>
+        <mxCell id="eRedis" value="Read/Write Cache" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;fontSize=11;exitX=0;exitY=0.75;entryX=0;entryY=0.5;" edge="1" parent="aws" source="api" target="redis">
+          <mxGeometry as="geometry" relative="1"><Array as="points"><mxPoint x="245" y="230" /><mxPoint x="245" y="502" /></Array></mxGeometry>
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
