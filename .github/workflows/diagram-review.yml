@@ -1,0 +1,57 @@
+name: Diagram review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'diagrams/**'
+      - 'scripts/**'
+      - '.github/workflows/diagram-review.yml'
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgtk-3-0t64 libnss3 libasound2t64
+          curl -fL --retry 3 https://github.com/jgraph/drawio-desktop/releases/download/v26.2.2/drawio-amd64-26.2.2.deb -o /tmp/drawio.deb
+          sudo apt-get install -y /tmp/drawio.deb
+      - name: Compare diagrams
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p review-output
+          git show "$BASE:diagrams/architecture.drawio" > review-output/before.drawio
+          git show "$HEAD_SHA:diagrams/architecture.drawio" > review-output/after.drawio
+          python3 scripts/compare.py review-output/before.drawio review-output/after.drawio > review-output/changes.md
+          python3 scripts/visual_diff.py review-output/before.drawio review-output/after.drawio review-output
+          for version in before after before-highlight after-highlight; do
+            xvfb-run -a drawio --export --format png --output "review-output/$version.png" "review-output/$version.drawio"
+            test -s "review-output/$version.png"
+          done
+          cat review-output/changes.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: architecture-visual-review
+          path: review-output/
+      - name: Publish PR summary
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- architecture-review -->';
+            const run = context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId;
+            const body = marker + '\n# Automated architecture review\n' + fs.readFileSync('review-output/changes.md','utf8') + '\n[View workflow and visual comparison artifact](' + run + ')\n\nGreen = added; red = removed; orange = modified.';
+            const args = {...context.repo, issue_number: context.issue.number};
+            const comments = await github.paginate(github.rest.issues.listComments,args);
+            const old = comments.find(c => c.user.login === 'github-actions[bot]' && c.body.startsWith(marker));
+            if(old) await github.rest.issues.updateComment({...context.repo,comment_id:old.id,body});
+            else await github.rest.issues.createComment({...args,body});
